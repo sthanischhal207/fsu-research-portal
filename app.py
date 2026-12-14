@@ -9,12 +9,20 @@ from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
 from flask import (Flask, abort, flash, g, redirect, render_template, request,
                    session, url_for)
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 load_dotenv()
 
 DEV_MODE = os.environ.get("DEV_MODE") == "1"
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+if not DEV_MODE:
+    app.config.update(
+        SESSION_COOKIE_SECURE=True,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+    )
 if not os.environ.get("SECRET_KEY"):
     if not DEV_MODE:
         raise RuntimeError(
@@ -50,7 +58,8 @@ oauth.register(
 # ---------- Database (SQLite, stdlib) ----------
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DATABASE)
+        g.db = sqlite3.connect(DATABASE, timeout=10)
+        g.db.execute("PRAGMA journal_mode=WAL;")
         g.db.row_factory = sqlite3.Row
     return g.db
 
@@ -142,9 +151,10 @@ def csrf_token():
 
 @app.before_request
 def check_csrf():
-    if request.method == "POST":
+    if request.method == "POST" and "user" in session:
         session_token = session.get("csrf")
         form_token = request.form.get("csrf_token")
+
         if (
             not session_token
             or not form_token
@@ -212,6 +222,8 @@ def post_request():
             errors.append("Title must be 5-120 characters.")
         if len(description) < 20:
             errors.append("Description must be at least 20 characters.")
+        if len(description) > 5000:
+            errors.append("Description must be 5000 characters or fewer.")
         if not roll_no:
             errors.append("Roll number is required.")
 
@@ -316,15 +328,22 @@ def login_google():
 def auth_callback():
     token = oauth.google.authorize_access_token()
     info = token.get("userinfo") or {}
+
+    email = info.get("email", "").strip().lower()
+
+    if not email or info.get("email_verified") is not True:
+        abort(403)
+
     session["user"] = {
-        "name": info.get("name", ""),
-        "email": info.get("email", ""),
+        "name": info.get("name", "").strip(),
+        "email": email,
         "picture": info.get("picture"),
     }
     return redirect(session.pop("next", url_for("index")))
 
 
 @app.route("/logout", methods=["POST"])
+@login_required
 def logout():
     session.pop("user", None)
     return redirect(url_for("index"))
@@ -341,4 +360,4 @@ def not_found(_e):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=DEV_MODE)
