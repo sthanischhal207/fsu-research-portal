@@ -224,8 +224,6 @@ def post_request():
             errors.append("Description must be at least 20 characters.")
         if len(description) > 5000:
             errors.append("Description must be 5000 characters or fewer.")
-        if not roll_no:
-            errors.append("Roll number is required.")
 
         if errors:
             for e in errors:

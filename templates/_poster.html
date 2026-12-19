@@ -6,7 +6,9 @@
   {% endif %}
   <div class="poster-info">
     <span class="poster-name">{{ req.name }}</span>
+    {% if req.roll_no %}
     <span class="poster-roll">{{ req.roll_no }}</span>
+    {% endif %}
   </div>
   <span class="divider"></span>
   <span class="poster-date">{{ req.created_at | pretty_date }}</span>

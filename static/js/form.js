@@ -10,10 +10,10 @@
 
   form.addEventListener("submit", function (e) {
     var title = form.title.value.trim();
-    var ok = title.length >= 5 && desc.value.trim().length >= 20 && form.roll_no.value.trim();
+    var ok = title.length >= 5 && desc.value.trim().length >= 20;
     if (!ok) {
       e.preventDefault();
-      alert("Please fill the title (5+ chars), description (20+ chars) and roll number.");
+      alert("Please fill the title (5+ chars) and description (20+ chars).");
     }
   });
 })();

@@ -22,7 +22,7 @@
       {% if req.status == 'closed' %}
         <span class="muted">This request is closed.</span>
       {% else %}
-        <a class="btn" href="mailto:{{ req.email }}?subject={{ ('Re: ' ~ req.title) | urlencode }}">Contact</a>
+        <a class="btn" href="mailto:{{ req.email }}?subject={{ ('[FSU-RAS] Re: ' ~ req.title) | urlencode }}">Contact</a>
       {% endif %}
       {% if is_admin %}
         <form method="post" action="{{ url_for('delete_request', req_id=req.id) }}"
